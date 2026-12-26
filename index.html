@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>COCOMELON - Party Game Hub</title>
+  <!-- Google Fonts: Fredoka One & Nunito for playful cartoon aesthetics -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- QRCode.js for real scannable QR codes -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --sky-top: #72C6F5;
+      --sky-bottom: #9AD9FA;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(160deg, #72C6F5 0%, #87CEEB 50%, #9AD9FA 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: #1e293b;
+    }
+
+    .font-cartoon {
+      font-family: 'Fredoka One', cursive;
+      letter-spacing: 0.03em;
+    }
+
+    /* Playful thick cartoon text outline for COCOMELON title */
+    .coco-title {
+      font-family: 'Fredoka One', cursive;
+      text-shadow:
+        -3px -3px 0 #1e293b,
+         3px -3px 0 #1e293b,
+        -3px  3px 0 #1e293b,
+         3px  3px 0 #1e293b,
+         0px  6px 0 #1e293b,
+         0px 10px 20px rgba(0, 0, 0, 0.25);
+      line-height: 1.05;
+    }
+
+    .coco-btn {
+      font-family: 'Fredoka One', cursive;
+      border: 3px solid #1e293b;
+      box-shadow: 0 5px 0 #1e293b;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+
+    .coco-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #1e293b;
+    }
+
+    .coco-card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 3px solid #1e293b;
+      box-shadow: 0 8px 0 rgba(30, 41, 59, 0.9);
+      border-radius: 1.5rem;
+    }
+
+    .coco-input {
+      border: 3px solid #1e293b;
+      box-shadow: inset 0 3px 0 rgba(0,0,0,0.08);
+      border-radius: 1rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .coco-input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.3);
+    }
+
+    /* Floating SVG Doodles background */
+    .doodle-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .doodle {
+      position: absolute;
+      opacity: 0.78;
+      animation: floatDoodle 6s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    @keyframes floatDoodle {
+      0%, 100% { transform: translateY(0px) rotate(var(--rot, 0deg)); }
+      50% { transform: translateY(-14px) rotate(calc(var(--rot, 0deg) + 8deg)); }
+    }
+
+    @keyframes bouncePop {
+      0% { transform: scale(0.8); opacity: 0; }
+      60% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: bouncePop 0.35s cubic-bezier(.17,.67,.35,1.25) forwards; }
+
+    @keyframes bombPulse {
+      0%, 100% { transform: scale(1) rotate(-2deg); }
+      50% { transform: scale(1.08) rotate(2deg); }
+    }
+    .bomb-pulse { animation: bombPulse var(--pulse-speed, 0.8s) infinite ease-in-out; }
+
+    @keyframes sparkFlicker {
+      0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+      50% { transform: scale(1.35) rotate(20deg); opacity: 0.8; }
+    }
+    .spark-flicker { transform-origin: center; animation: sparkFlicker 0.18s infinite alternate; }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-10px, 6px); }
+      30% { transform: translate(10px, -8px); }
+      45% { transform: translate(-8px, -6px); }
+      60% { transform: translate(8px, 8px); }
+      75% { transform: translate(-4px, 4px); }
+    }
+    .shake { animation: screenShake 0.45s ease-in-out; }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); opacity: 0.4; }
+      50% { transform: scale(1.12); opacity: 0.85; }
+    }
+    .heartbeat-ring { animation: heartbeat 1s infinite ease-in-out; }
+
+    /* Confetti canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* QR container styling */
+    #qrcode img, #qrcode canvas {
+      margin: 0 auto;
+      border-radius: 0.75rem;
+      border: 3px solid #1e293b;
+      padding: 6px;
+      background: #fff;
+    }
+  </style>
+</head>
+<body class="relative flex flex-col items-center justify-start min-h-screen p-3 sm:p-5">
+
+  <!-- Confetti Overlay -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Playful Floating Sky-Blue SVG Doodles Background -->
+  <div class="doodle-bg" aria-hidden="true">
+    <!-- Clouds -->
+    <svg class="doodle" style="top:4%; left:3%; width:90px; --rot:0deg; animation-duration:8s;" viewBox="0 0 120 60" fill="none">
+      <path d="M25 50H95C108 50 115 40 110 29C106 20 96 16 86 19C82 7 68 2 55 7C44 11 38 20 38 29C28 26 16 32 14 42C12 47 17 50 25 50Z" fill="#FFFFFF" stroke="#1e293b" stroke-width="3"/>
+    </svg>
+    <svg class="doodle" style="top:9%; right:4%; width:100px; --rot:0deg; animation-duration:9s;" viewBox="0 0 120 60" fill="none">
+      <path d="M25 50H95C108 50 115 40 110 29C106 20 96 16 86 19C82 7 68 2 55 7C44 11 38 20 38 29C28 26 16 32 14 42C12 47 17 50 25 50Z" fill="#FFFFFF" stroke="#1e293b" stroke-width="3"/>
+    </svg>
+    <!-- Star -->
+    <svg class="doodle" style="top:18%; left:8%; width:42px; --rot:-12deg; animation-duration:5s;" viewBox="0 0 48 48">
+      <polygon points="24,3 30,17 45,18 33,28 37,43 24,35 11,43 15,28 3,18 18,17" fill="#FDE047" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+    </svg>
+    <!-- Musical Note -->
+    <svg class="doodle" style="top:24%; right:7%; width:44px; --rot:14deg; animation-duration:6.5s;" viewBox="0 0 48 48">
+      <path d="M18 34V10L38 6V30" stroke="#1e293b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <circle cx="13" cy="36" r="6" fill="#F472B6" stroke="#1e293b" stroke-width="3"/>
+      <circle cx="33" cy="32" r="6" fill="#F472B6" stroke="#1e293b" stroke-width="3"/>
+    </svg>
+    <!-- Heart -->
+    <svg class="doodle" style="top:46%; left:4%; width:38px; --rot:-10deg; animation-duration:7s;" viewBox="0 0 48 48">
+      <path d="M24 42S6 30 6 17C6 10 11 6 16.5 6C20 6 22.8 8 24 10.5C25.2 8 28 6 31.5 6C37 6 42 10 42 17C42 30 24 42 24 42Z" fill="#FB7185" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+    </svg>
+    <!-- Smiley Face -->
+    <svg class="doodle" style="bottom:20%; right:5%; width:52px; --rot:10deg; animation-duration:7.5s;" viewBox="0 0 56 56">
+      <circle cx="28" cy="28" r="24" fill="#FACC15" stroke="#1e293b" stroke-width="3"/>
+      <circle cx="20" cy="22" r="3" fill="#1e293b"/>
+      <circle cx="36" cy="22" r="3" fill="#1e293b"/>
+      <path d="M18 33C21 40 35 40 38 33" stroke="#1e293b" stroke-width="3" stroke-linecap="round" fill="none"/>
+    </svg>
+    <!-- Little Bomb Doodle -->
+    <svg class="doodle" style="bottom:14%; left:5%; width:48px; --rot:-18deg; animation-duration:6s;" viewBox="0 0 52 52">
+      <circle cx="24" cy="30" r="16" fill="#334155" stroke="#1e293b" stroke-width="3"/>
+      <path d="M32 16C34 10 40 9 44 10" stroke="#1e293b" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <circle cx="44" cy="10" r="4" fill="#F97316" stroke="#1e293b" stroke-width="2"/>
+      <circle cx="19" cy="25" r="3" fill="#94A3B8"/>
+    </svg>
+    <!-- Clock Doodle -->
+    <svg class="doodle" style="top:60%; right:3%; width:46px; --rot:12deg; animation-duration:8.2s;" viewBox="0 0 50 50">
+      <circle cx="25" cy="25" r="20" fill="#A7F3D0" stroke="#1e293b" stroke-width="3"/>
+      <path d="M25 13V25L33 30" stroke="#1e293b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </svg>
+    <!-- Squiggle -->
+    <svg class="doodle" style="bottom:6%; left:40%; width:70px; --rot:5deg; animation-duration:5.5s;" viewBox="0 0 80 24" fill="none">
+      <path d="M4 12C12 2 20 22 28 12C36 2 44 22 52 12C60 2 68 22 76 12" stroke="#C084FC" stroke-width="5" stroke-linecap="round"/>
+    </svg>
+    <!-- Sparkles -->
+    <svg class="doodle" style="top:36%; right:12%; width:28px; --rot:0deg; animation-duration:4.5s;" viewBox="0 0 32 32">
+      <path d="M16 2L19 13L30 16L19 19L16 30L13 19L2 16L13 13Z" fill="#FFFFFF" stroke="#1e293b" stroke-width="2"/>
+    </svg>
+    <svg class="doodle" style="bottom:36%; left:10%; width:26px; --rot:15deg; animation-duration:4.8s;" viewBox="0 0 32 32">
+      <path d="M16 2L19 13L30 16L19 19L16 30L13 19L2 16L13 13Z" fill="#FDE047" stroke="#1e293b" stroke-width="2"/>
+    </svg>
+    <!-- Watermelon Slice Doodle -->
+    <svg class="doodle" style="top:6%; left:45%; width:56px; --rot:-8deg; animation-duration:7.2s;" viewBox="0 0 64 40">
+      <path d="M4 14C4 30 16 38 32 38C48 38 60 30 60 14Z" fill="#4ADE80" stroke="#1e293b" stroke-width="3"/>
+      <path d="M10 14C10 26 19 32 32 32C45 32 54 26 54 14Z" fill="#FB7185"/>
+      <circle cx="24" cy="21" r="2" fill="#1e293b"/>
+      <circle cx="32" cy="24" r="2" fill="#1e293b"/>
+      <circle cx="40" cy="21" r="2" fill="#1e293b"/>
+    </svg>
+  </div>
+
+  <!-- Top Utility Bar -->
+  <header class="relative z-20 w-full max-w-md flex items-center justify-between mb-3 px-1">
+    <button id="home-btn" class="hidden coco-btn bg-white text-slate-800 px-3 py-1.5 rounded-full text-sm flex items-center gap-1" onclick="goHome()">
+      🏠 Home
+    </button>
+    <div id="header-room-badge" class="hidden font-cartoon bg-yellow-300 border-2 border-slate-900 px-3 py-1 rounded-full text-xs sm:text-sm shadow">
+      ROOM: <span id="header-room-code">----</span>
+    </div>
+    <button id="sound-toggle-btn" class="ml-auto coco-btn bg-white text-slate-800 px-3 py-1.5 rounded-full text-sm flex items-center gap-1" onclick="toggleSound()">
+      🔊 Sound
+    </button>
+  </header>
+
+  <!-- Toast Message Box (No alert()/confirm()) -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white font-bold px-5 py-2.5 rounded-full border-2 border-yellow-300 shadow-xl text-sm text-center max-w-[90vw]"></div>
+
+  <!-- Main App Container -->
+  <main id="app" class="relative z-10 w-full max-w-md flex-1 flex flex-col justify-center pb-8">
+
+    <!-- ==================== 1. LANDING SCREEN ==================== -->
+    <section id="screen-landing" class="animate-pop flex flex-col items-center gap-4">
+      <div class="text-center mt-2 mb-1">
+        <div class="coco-title text-5xl sm:text-6xl tracking-wide select-none">
+          <span class="text-red-400">C</span><span class="text-yellow-300">O</span><span class="text-green-400">C</span><span class="text-pink-400">O</span><span class="text-orange-400">M</span><span class="text-lime-300">E</span><span class="text-purple-300">L</span><span class="text-yellow-300">O</span><span class="text-rose-400">N</span>
+        </div>
+        <div class="inline-block mt-2 bg-white/90 border-2 border-slate-900 px-4 py-1 rounded-full font-extrabold text-xs sm:text-sm text-slate-800 shadow">
+          🎉 Mobile Party Games • Single & Multiplayer
+        </div>
+      </div>
+
+      <div class="coco-card w-full p-5 flex flex-col gap-4">
+        <!-- Nickname -->
+        <div>
+          <label class="block font-cartoon text-sm text-slate-700 mb-1">Your Nickname</label>
+          <input id="input-nickname" type="text" maxlength="16" placeholder="e.g. Tunde, Zara, Ace..." class="coco-input w-full px-4 py-3 text-base font-bold text-slate-800 bg-slate-50" />
+        </div>
+
+        <!-- Mode Toggle -->
+        <div class="grid grid-cols-2 gap-2 bg-slate-200 p-1.5 rounded-2xl border-2 border-slate-900">
+          <button id="mode-multi-btn" onclick="setMode('multi')" class="font-cartoon py-2.5 rounded-xl text-sm bg-yellow-300 text-slate-900 border-2 border-slate-900 shadow transition">
+            👥 Multiplayer Room
+          </button>
+          <button id="mode-single-btn" onclick="setMode('single')" class="font-cartoon py-2.5 rounded-xl text-sm text-slate-600 transition">
+            🤖 Single Player
+          </button>
+        </div>
+
+        <!-- Multiplayer Actions -->
+        <div id="multi-actions" class="flex flex-col gap-3">
+          <button onclick="createRoom()" class="coco-btn w-full bg-green-400 hover:bg-green-300 text-slate-900 py-3.5 rounded-2xl text-lg">
+            🚀 Create Room
+          </button>
+
+          <div class="flex items-center gap-2 text-xs font-extrabold text-slate-400 uppercase justify-center">
+            <span class="h-0.5 flex-1 bg-slate-200"></span> OR JOIN <span class="h-0.5 flex-1 bg-slate-200"></span>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="input-room-code" type="text" maxlength="4" placeholder="CODE" class="coco-input w-28 sm:w-32 px-3 py-3 text-center font-cartoon text-xl uppercase tracking-widest bg-slate-50" />
+            <button onclick="joinRoom()" class="coco-btn flex-1 bg-blue-400 hover:bg-blue-300 text-white py-3 rounded-2xl text-base">
+              Join Room
+            </button>
+          </div>
+        </div>
+
+        <!-- Single Player Action -->
+        <div id="single-actions" class="hidden flex flex-col gap-3">
+          <button onclick="startSinglePlayer()" class="coco-btn w-full bg-pink-400 hover:bg-pink-300 text-white py-3.5 rounded-2xl text-lg">
+            🎮 Play vs Smart AI Bots
+          </button>
+        </div>
+      </div>
+
+      <p class="text-xs font-extrabold text-slate-800/80 text-center px-2">
+        Works on iPhone & Android • No downloads • Share the 4-letter code or QR!
+      </p>
+    </section>
+
+    <!-- ==================== 2. LOBBY SCREEN ==================== -->
+    <section id="screen-lobby" class="hidden animate-pop flex flex-col gap-4">
+      <!-- Room Code + QR Card -->
+      <div class="coco-card p-4 text-center">
+        <div class="flex items-center justify-between gap-3">
+          <div class="text-left flex-1">
+            <div class="text-xs font-extrabold text-slate-500 uppercase">Room Code</div>
+            <div id="lobby-room-code" class="font-cartoon text-4xl tracking-widest text-blue-600 leading-none my-1">ABCD</div>
+            <button onclick="copyRoomLink()" class="coco-btn bg-yellow-300 text-slate-900 px-3 py-1.5 rounded-xl text-xs mt-1">
+              📋 Copy Join Link
+            </button>
+          </div>
+          <div class="flex flex-col items-center">
+            <div id="qrcode" class="w-24 h-24 flex items-center justify-center"></div>
+            <span class="text-[10px] font-extrabold text-slate-500 mt-1">Scan to Join!</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Players List Card -->
+      <div class="coco-card p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-cartoon text-lg text-slate-800">Players (<span id="lobby-player-count">1</span>)</h2>
+          <div class="flex gap-1.5">
+            <button onclick="addAIBot()" class="coco-btn bg-purple-300 text-slate-900 px-2.5 py-1 rounded-xl text-xs">
+              + AI Bot
+            </button>
+            <button onclick="promptAddPassPlayer()" class="coco-btn bg-cyan-300 text-slate-900 px-2.5 py-1 rounded-xl text-xs">
+              + Player
+            </button>
+          </div>
+        </div>
+
+        <!-- Inline add pass & play player box -->
+        <div id="add-player-inline" class="hidden flex gap-2 mb-3">
+          <input id="input-pass-player" type="text" maxlength="14" placeholder="Friend's name..." class="coco-input flex-1 px-3 py-2 text-sm font-bold bg-slate-50" />
+          <button onclick="confirmAddPassPlayer()" class="coco-btn bg-green-400 text-slate-900 px-3 py-2 rounded-xl text-xs">Add</button>
+        </div>
+
+        <ul id="lobby-player-list" class="flex flex-col gap-2 max-h-44 overflow-y-auto pr-1"></ul>
+      </div>
+
+      <!-- Game Selector Grid -->
+      <div class="coco-card p-4">
+        <h2 class="font-cartoon text-lg text-slate-800 mb-3 text-center">Choose a Game 🎮</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="startGame('bomb')" class="coco-btn bg-rose-400 hover:bg-rose-300 text-white p-3 rounded-2xl flex flex-col items-center gap-1 text-center">
+            <span class="text-3xl">💣</span>
+            <span class="text-sm leading-tight">Hold the Bomb</span>
+          </button>
+          <button onclick="startGame('clock')" class="coco-btn bg-emerald-400 hover:bg-emerald-300 text-slate-900 p-3 rounded-2xl flex flex-col items-center gap-1 text-center">
+            <span class="text-3xl">⏱️</span>
+            <span class="text-sm leading-tight">Stop the Clock</span>
+          </button>
+          <button onclick="startGame('npat')" class="coco-btn bg-amber-300 hover:bg-amber-200 text-slate-900 p-3 rounded-2xl flex flex-col items-center gap-1 text-center">
+            <span class="text-3xl">📝</span>
+            <span class="text-sm leading-tight">Names, Places...</span>
+          </button>
+          <button onclick="startGame('emoji')" class="coco-btn bg-indigo-400 hover:bg-indigo-300 text-white p-3 rounded-2xl flex flex-col items-center gap-1 text-center">
+            <span class="text-3xl">😂</span>
+            <span class="text-sm leading-tight">Speed Emoji</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3A. GAME: HOLD THE BOMB ==================== -->
+    <section id="screen-bomb" class="hidden animate-pop flex flex-col gap-3">
+      <div class="coco-card p-5 text-center relative overflow-hidden">
+        <div class="flex justify-between items-center mb-2">
+          <span class="font-cartoon text-sm bg-rose-100 text-rose-700 px-3 py-1 rounded-full border-2 border-rose-300">💣 Hold the Bomb</span>
+          <button onclick="backToLobby()" class="text-xs font-extrabold underline text-slate-500">Exit</button>
+        </div>
+
+        <div id="bomb-holder-badge" class="inline-block bg-yellow-300 border-2 border-slate-900 px-4 py-1.5 rounded-full font-cartoon text-base mb-2 shadow">
+          Player's Turn!
+        </div>
+
+        <!-- Animated Cartoon SVG Bomb -->
+        <div id="bomb-svg-wrap" class="my-2 flex justify-center">
+          <svg id="bomb-svg" class="w-36 h-36 bomb-pulse" viewBox="0 0 120 120">
+            <!-- Fuse -->
+            <path d="M62 32 C68 12, 88 12, 95 22" stroke="#92400e" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <!-- Spark -->
+            <g class="spark-flicker" transform="translate(95, 22)">
+              <polygon points="0,-14 3,-4 14,-2 4,3 8,14 0,6 -8,14 -4,3 -14,-2 -3,-4" fill="#FDE047" stroke="#EA580C" stroke-width="2"/>
+            </g>
+            <!-- Cap -->
+            <rect x="46" y="28" width="28" height="12" rx="4" fill="#475569" stroke="#1e293b" stroke-width="3"/>
+            <!-- Body -->
+            <circle cx="60" cy="70" r="36" fill="#1e293b" stroke="#0f172a" stroke-width="4"/>
+            <!-- Highlight -->
+            <ellipse cx="47" cy="56" rx="9" ry="13" transform="rotate(25 47 56)" fill="#475569" opacity="0.8"/>
+            <!-- Cute Eyes on Bomb -->
+            <circle cx="50" cy="72" r="4" fill="#fff"/>
+            <circle cx="70" cy="72" r="4" fill="#fff"/>
+            <circle cx="51" cy="73" r="2" fill="#0f172a"/>
+            <circle cx="71" cy="73" r="2" fill="#0f172a"/>
+            <path d="M53 84 Q60 79 67 84" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <!-- Quick Question Box -->
+        <div class="bg-sky-50 border-3 border-slate-900 rounded-2xl p-3 mb-3 border-2">
+          <div class="text-[11px] font-extrabold uppercase text-sky-600 mb-0.5">Quick Prompt</div>
+          <div id="bomb-question" class="font-cartoon text-lg sm:text-xl text-slate-900 leading-snug">Loading...</div>
+        </div>
+
+        <!-- Answer Input -->
+        <div id="bomb-controls" class="flex flex-col gap-2">
+          <input id="bomb-answer-input" type="text" placeholder="Type a quick answer & pass!" class="coco-input w-full px-4 py-3 text-base font-bold text-center bg-white" onkeypress="if(event.key==='Enter') passBomb()" />
+          <button id="bomb-pass-btn" onclick="passBomb()" class="coco-btn w-full bg-green-400 hover:bg-green-300 text-slate-900 py-3 rounded-2xl text-lg">
+            PASS THE BOMB! ➡️
+          </button>
+        </div>
+
+        <!-- Explosion Overlay -->
+        <div id="bomb-boom-overlay" class="hidden absolute inset-0 bg-red-600/95 flex flex-col items-center justify-center p-5 text-white rounded-3xl">
+          <div class="text-7xl mb-2">💥</div>
+          <div class="font-cartoon text-4xl mb-1">BOOM!</div>
+          <div id="bomb-loser-text" class="font-extrabold text-lg mb-4 text-yellow-200"></div>
+          <div class="flex gap-2 w-full">
+            <button onclick="startGame('bomb')" class="coco-btn flex-1 bg-yellow-300 text-slate-900 py-3 rounded-2xl text-base">Play Again</button>
+            <button onclick="backToLobby()" class="coco-btn flex-1 bg-white text-slate-900 py-3 rounded-2xl text-base">Lobby</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3B. GAME: STOP THE CLOCK ==================== -->
+    <section id="screen-clock" class="hidden animate-pop flex flex-col gap-3">
+      <div id="clock-card" class="coco-card p-5 text-center transition-colors duration-300">
+        <div class="flex justify-between items-center mb-3">
+          <span id="clock-badge" class="font-cartoon text-sm bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full border-2 border-emerald-300">⏱️ Stop at 10.00s!</span>
+          <button onclick="backToLobby()" id="clock-exit-btn" class="text-xs font-extrabold underline text-slate-500">Exit</button>
+        </div>
+
+        <div id="clock-turn-text" class="font-cartoon text-lg mb-2">Player's Turn</div>
+
+        <!-- Timer Display / Blackout Zone -->
+        <div id="clock-display-wrap" class="relative my-4 py-8 rounded-3xl border-3 border-slate-900 bg-slate-100 border-2 flex flex-col items-center justify-center min-h-[150px]">
+          <div id="clock-time" class="font-cartoon text-5xl sm:text-6xl tabular-nums text-slate-900">0.00s</div>
+          <div id="clock-hint" class="text-xs font-extrabold text-slate-500 mt-2">Screen blacks out at 3.00s! Count in your head.</div>
+          <div id="clock-heartbeat" class="hidden w-16 h-16 rounded-full border-4 border-emerald-400 heartbeat-ring"></div>
+        </div>
+
+        <button id="clock-action-btn" onclick="handleClockAction()" class="coco-btn w-full bg-emerald-400 hover:bg-emerald-300 text-slate-900 py-5 rounded-2xl text-2xl">
+          START!
+        </button>
+
+        <!-- Next / Results after each turn -->
+        <div id="clock-turn-result" class="hidden mt-3 text-sm font-extrabold"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 3C. GAME: NAMES, PLACES, ANIMALS, THINGS ==================== -->
+    <section id="screen-npat" class="hidden animate-pop flex flex-col gap-3">
+      <!-- Phase 1: Writing -->
+      <div id="npat-write-phase" class="coco-card p-5">
+        <div class="flex justify-between items-center mb-3">
+          <div class="flex items-center gap-2">
+            <span class="font-cartoon text-xs bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full border-2 border-amber-300">NPAT</span>
+            <span id="npat-timer" class="font-cartoon text-lg text-rose-600 tabular-nums">45s</span>
+          </div>
+          <button onclick="backToLobby()" class="text-xs font-extrabold underline text-slate-500">Exit</button>
+        </div>
+
+        <div class="text-center mb-4">
+          <div class="text-xs font-extrabold uppercase text-slate-500">Starting Letter</div>
+          <div id="npat-letter" class="font-cartoon text-6xl text-blue-600 leading-none my-1">A</div>
+        </div>
+
+        <div class="flex flex-col gap-2.5">
+          <div>
+            <label class="text-xs font-extrabold text-slate-600 ml-1">👤 Name</label>
+            <input id="npat-name" type="text" placeholder="Person's name..." class="coco-input w-full px-3.5 py-2.5 text-sm font-bold bg-slate-50" />
+          </div>
+          <div>
+            <label class="text-xs font-extrabold text-slate-600 ml-1">🌍 Place</label>
+            <input id="npat-place" type="text" placeholder="City or country..." class="coco-input w-full px-3.5 py-2.5 text-sm font-bold bg-slate-50" />
+          </div>
+          <div>
+            <label class="text-xs font-extrabold text-slate-600 ml-1">🦁 Animal</label>
+            <input id="npat-animal" type="text" placeholder="Any animal..." class="coco-input w-full px-3.5 py-2.5 text-sm font-bold bg-slate-50" />
+          </div>
+          <div>
+            <label class="text-xs font-extrabold text-slate-600 ml-1">📦 Thing</label>
+            <input id="npat-thing" type="text" placeholder="Any object..." class="coco-input w-full px-3.5 py-2.5 text-sm font-bold bg-slate-50" />
+          </div>
+        </div>
+
+        <button onclick="submitNPAT()" class="coco-btn w-full mt-4 bg-amber-300 hover:bg-amber-200 text-slate-900 py-3 rounded-2xl text-lg">
+          ✅ Submit Answers
+        </button>
+      </div>
+
+      <!-- Phase 2: Review / Voting -->
+      <div id="npat-vote-phase" class="hidden coco-card p-4">
+        <div class="text-center mb-2">
+          <h2 class="font-cartoon text-xl text-slate-900">Vote the Words! 👍👎</h2>
+          <p class="text-xs font-bold text-slate-500">Unique approved = 10 pts • Duplicate = 5 pts • Rejected = 0 pts</p>
+        </div>
+        <div id="npat-vote-list" class="flex flex-col gap-3 max-h-80 overflow-y-auto pr-1 my-2"></div>
+        <button onclick="tallyNPAT()" class="coco-btn w-full mt-2 bg-green-400 text-slate-900 py-3 rounded-2xl text-lg">
+          🏆 Tally Scores
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 3D. GAME: SPEED EMOJI GUESS ==================== -->
+    <section id="screen-emoji" class="hidden animate-pop flex flex-col gap-3">
+      <div class="coco-card p-5 text-center">
+        <div class="flex justify-between items-center mb-2">
+          <span class="font-cartoon text-xs bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full border-2 border-indigo-300">😂 Speed Emoji</span>
+          <span id="emoji-round-badge" class="text-xs font-extrabold text-slate-500">Round 1/5</span>
+          <button onclick="backToLobby()" class="text-xs font-extrabold underline text-slate-500">Exit</button>
+        </div>
+
+        <div id="emoji-category" class="inline-block bg-yellow-200 border-2 border-slate-900 px-3 py-0.5 rounded-full text-xs font-extrabold mb-2">
+          Movie
+        </div>
+
+        <div id="emoji-display" class="text-5xl sm:text-6xl py-5 bg-slate-50 border-2 border-slate-900 rounded-2xl my-2 tracking-wider select-none">
+          🦁👑
+        </div>
+
+        <!-- Hint Box -->
+        <div id="emoji-hint-box" class="hidden text-xs font-extrabold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-xl mb-2"></div>
+
+        <!-- Live Opponent Typing Race Bars -->
+        <div id="emoji-race-bars" class="flex flex-col gap-1.5 text-left my-3"></div>
+
+        <div class="flex gap-2">
+          <input id="emoji-guess-input" type="text" placeholder="Type your guess..." class="coco-input flex-1 px-4 py-3 text-base font-bold bg-white" onkeypress="if(event.key==='Enter') submitEmojiGuess()" />
+          <button onclick="submitEmojiGuess()" class="coco-btn bg-indigo-400 text-white px-5 py-3 rounded-2xl text-base">
+            Go!
+          </button>
+        </div>
+
+        <button id="emoji-hint-btn" onclick="showEmojiHint()" class="mt-3 text-xs font-extrabold text-slate-500 underline">
+          💡 Need a hint?
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 4. RESULTS / SCOREBOARD SCREEN ==================== -->
+    <section id="screen-results" class="hidden animate-pop flex flex-col gap-4">
+      <div class="coco-card p-5 text-center">
+        <div class="text-5xl mb-1">🏆</div>
+        <h2 id="results-title" class="font-cartoon text-2xl text-slate-900 mb-1">Round Over!</h2>
+        <p id="results-subtitle" class="text-sm font-extrabold text-slate-600 mb-4"></p>
+
+        <ul id="results-list" class="flex flex-col gap-2 text-left mb-4"></ul>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="results-replay-btn" class="coco-btn bg-green-400 text-slate-900 py-3 rounded-2xl text-base">
+            🔄 Play Again
+          </button>
+          <button onclick="backToLobby()" class="coco-btn bg-yellow-300 text-slate-900 py-3 rounded-2xl text-base">
+            🏠 Lobby
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==================== STATE & BROADCAST SYNC ====================
+    const AVATARS = ['🍉','🦊','🐼','🐸','🦁','🐨','🐙','🦄','🐯','🐵'];
+    const BOT_NAMES = ['ZaraBot', 'ChidiAI', 'CocoBot', 'TobiAI', 'AmakaBot', 'AceAI'];
+
+    let state = {
+      mode: 'multi', // 'multi' | 'single'
+      roomCode: '',
+      myName: '',
+      players: [], // { id, name, avatar, isBot, score }
+      currentGame: null
+    };
+
+    let soundEnabled = true;
+    let audioCtx = null;
+    let bc = null; // BroadcastChannel for multi-tab syncing
+
+    // ==================== QUESTION BANKS ====================
+    const BOMB_QUESTIONS = [
+      "Name a Nigerian city starting with A",
+      "3 × 7 = ?",
+      "Name a fruit starting with M",
+      "Capital of France?",
+      "Name an animal that barks",
+      "15 + 27 = ?",
+      "Name a Nigerian food made from cassava",
+      "Name a color in the rainbow",
+      "8 × 6 = ?",
+      "Name a country in Africa starting with G",
+      "Capital of Nigeria?",
+      "Name a planet in our solar system",
+      "100 - 37 = ?",
+      "Name a sport played with a ball",
+      "Name a bird that cannot fly",
+      "Name a city in Lagos State",
+      "9 × 9 = ?",
+      "Name something cold",
+      "Name a musical instrument",
+      "Opposite of 'Ancient'?",
+      "Name a superhero",
+      "5 × 12 = ?",
+      "Name a day of the week",
+      "Name an ocean on Earth",
+      "Name a vegetable starting with C",
+      "What is the capital of Ghana?",
+      "Name a famous Nigerian musician",
+      "7 + 8 + 9 = ?",
+      "Name something you wear on your feet",
+      "Name a month with 30 days",
+      "Name a continent",
+      "6 × 7 = ?",
+      "Name a movie genre",
+      "Name a kitchen appliance"
+    ];
+
+    const NPAT_AI_BANK = {
+      A: { name: ['Ada','Ahmed','Alice','Aaron'], place: ['Abuja','Accra','Atlanta','Athens'], animal: ['Ant','Antelope','Alligator','Ape'], thing: ['Apple','Arrow','Anchor','Axe'] },
+      B: { name: ['Bola','Ben','Bella','Bisi'], place: ['Benin','Berlin','Boston','Brazil'], animal: ['Bear','Baboon','Bat','Buffalo'], thing: ['Ball','Book','Bag','Bottle'] },
+      C: { name: ['Chidi','Clara','Caleb','Cynthia'], place: ['Calabar','Cairo','Canada','China'], animal: ['Cat','Camel','Cheetah','Cow'], thing: ['Cup','Chair','Clock','Comb'] },
+      D: { name: ['Dapo','Daniel','Diana','David'], place: ['Dubai','Delta','Dallas','Denmark'], animal: ['Dog','Dolphin','Deer','Duck'], thing: ['Drum','Door','Desk','Dish'] },
+      E: { name: ['Emeka','Efe','Emma','Ethan'], place: ['Enugu','Egypt','Edo','England'], animal: ['Elephant','Eagle','Eel','Emu'], thing: ['Egg','Envelope','Eraser','Engine'] },
+      F: { name: ['Femi','Faith','Felix','Fiona'], place: ['France','Florida','Fiji','Finland'], animal: ['Fox','Frog','Flamingo','Fish'], thing: ['Fan','Fork','Flag','Flute'] },
+      G: { name: ['Grace','Gabriel','Gideon','Gloria'], place: ['Ghana','Germany','Greece','Gombe'], animal: ['Goat','Giraffe','Gorilla','Goose'], thing: ['Glass','Guitar','Glove','Gate'] },
+      H: { name: ['Hauwa','Henry','Hannah','Harry'], place: ['Hawaii','Holland','Hungary','Houston'], animal: ['Horse','Hyena','Hamster','Hawk'], thing: ['Hat','Hammer','Hose','Helmet'] },
+      I: { name: ['Ife','Isaac','Irene','Ibrahim'], place: ['Ibadan','India','Italy','Ilorin'], animal: ['Iguana','Impala','Ibis','Insect'], thing: ['Iron','Ice','Ink','Igloo'] },
+      J: { name: ['John','Joy','Jacob','Jessica'], place: ['Jos','Japan','Jamaica','Jordan'], animal: ['Jaguar','Jellyfish','Jackal','Jay'], thing: ['Jug','Jacket','Jar','Jewel'] },
+      K: { name: ['Kemi','Kevin','Kola','Kate'], place: ['Kano','Kenya','Kaduna','Korea'], animal: ['Kangaroo','Koala','Kingfisher','Kitten'], thing: ['Key','Kite','Kettle','Knife'] },
+      L: { name: ['Lola','Lucas','Liam','Laura'], place: ['Lagos','London','Liberia','Lisbon'], animal: ['Lion','Leopard','Lizard','Llama'], thing: ['Lamp','Leaf','Lock','Ladder'] },
+      M: { name: ['Musa','Mary','Mark','Maya'], place: ['Miami','Mali','Mexico','Madrid'], animal: ['Monkey','Mouse','Moose','Mule'], thing: ['Mug','Mirror','Mat','Map'] },
+      N: { name: ['Ngozi','Noah','Nadia','Nathan'], place: ['Nigeria','Nairobi','Nepal','Norway'], animal: ['Newt','Nightingale','Narwhal','Nautilus'], thing: ['Net','Nail','Notebook','Needle'] },
+      O: { name: ['Olu','Omar','Olivia','Owen'], place: ['Owerri','Oyo','Osun','Oman'], animal: ['Owl','Octopus','Ostrich','Otter'], thing: ['Oven','Orange','Oil','Oar'] },
+      P: { name: ['Paul','Peace','Peter','Priya'], place: ['Paris','Port Harcourt','Peru','Poland'], animal: ['Parrot','Panda','Penguin','Pig'], thing: ['Pen','Pot','Plate','Pillow'] },
+      R: { name: ['Rita','Ralph','Ruth','Ryan'], place: ['Rome','Rwanda','Russia','Reno'], animal: ['Rabbit','Rhino','Rat','Raven'], thing: ['Ring','Rope','Radio','Ruler'] },
+      S: { name: ['Seyi','Samuel','Sarah','Sadiq'], place: ['Sokoto','Spain','Sudan','Sydney'], animal: ['Snake','Shark','Sheep','Squirrel'], thing: ['Spoon','Shoe','Soap','Sofa'] },
+      T: { name: ['Tunde','Tina','Tom','Tobi'], place: ['Tokyo','Texas','Togo','Toronto'], animal: ['Tiger','Turtle','Turkey','Toad'], thing: ['Table','Torch','Towel','Tent'] },
+      U: { name: ['Uche','Usman','Uma','Umar'], place: ['Uyo','Uganda','Ukraine','Utah'], animal: ['Urchin','Urial','Uakari','Unicorn'], thing: ['Umbrella','Urn','Uniform','Ukulele'] },
+      V: { name: ['Victor','Vera','Vince','Violet'], place: ['Venice','Vietnam','Vienna','Virginia'], animal: ['Vulture','Viper','Vole','Vicuna'], thing: ['Vase','Van','Violin','Vest'] },
+      W: { name: ['Wale','Wendy','Will','Wura'], place: ['Warri','Wales','Warsaw','Washington'], animal: ['Whale','Wolf','Wasp','Wombat'], thing: ['Watch','Wheel','Window','Whistle'] },
+      Y: { name: ['Yemi','Yusuf','Yara','Yinka'], place: ['Yola','Yemen','York','Yukon'], animal: ['Yak','Yellowfin','Yabby','Yorkie'], thing: ['Yarn','Yoyo','Yacht','Yogurt'] }
+    };
+
+    const EMOJI_PUZZLES = [
+      { emojis: '🦁 👑', answer: 'Lion King', alts: ['the lion king'], category: 'Movie', hint: 'Classic Disney movie in Africa' },
+      { emojis: '🕷️ 🧑 🕸️', answer: 'Spider-Man', alts: ['spiderman','spider man'], category: 'Movie', hint: 'Friendly neighborhood superhero' },
+      { emojis: '⏱️ 💵', answer: 'Time is Money', alts: ['time is money'], category: 'Proverb', hint: 'Popular saying about productivity' },
+      { emojis: '🚢 ❄️ 💔', answer: 'Titanic', alts: ['the titanic'], category: 'Movie', hint: 'Iceberg romance movie' },
+      { emojis: '🦇 🧑', answer: 'Batman', alts: ['bat man'], category: 'Movie', hint: 'Dark Knight of Gotham' },
+      { emojis: '🌉 🏙️ 🇳🇬', answer: 'Lagos', alts: ['lagos'], category: 'Place', hint: 'Bustling Nigerian megacity' },
+      { emojis: '☔ 🎶', answer: 'Umbrella', alts: ['umbrella'], category: 'Song', hint: 'Rihanna hit song' },
+      { emojis: '🔥 ⛰️', answer: 'Volcano', alts: ['volcano'], category: 'Place / Nature', hint: 'Mountain with lava' },
+      { emojis: '🍎 🐍 🌳', answer: 'Garden of Eden', alts: ['eden','adam and eve'], category: 'Place', hint: 'Biblical paradise' },
+      { emojis: '🧊 👸 ❄️', answer: 'Frozen', alts: ['frozen'], category: 'Movie', hint: 'Let It Go!' },
+      { emojis: '🐟 🔎', answer: 'Finding Nemo', alts: ['nemo','finding nemo'], category: 'Movie', hint: 'Lost clownfish' },
+      { emojis: '🌍 ⚽ 🏆', answer: 'World Cup', alts: ['fifa','world cup'], category: 'Event', hint: 'Biggest football tournament' },
+      { emojis: '⚡ 👓 🧙', answer: 'Harry Potter', alts: ['harry potter'], category: 'Movie', hint: 'Boy wizard at Hogwarts' },
+      { emojis: '👻 🔫', answer: 'Ghostbusters', alts: ['ghost busters'], category: 'Movie', hint: 'Who you gonna call?' },
+      { emojis: '🐝 🍯', answer: 'Honeybee', alts: ['honey bee','honey','bee'], category: 'Nature', hint: 'Sweet buzz!' },
+      { emojis: '🌙 🚶', answer: 'Moonwalk', alts: ['moon walk'], category: 'Dance / Song', hint: 'Michael Jackson move' },
+      { emojis: '⭐ ⚔️', answer: 'Star Wars', alts: ['starwars'], category: 'Movie', hint: 'May the Force be with you' },
+      { emojis: '🏠 Alone 😱', answer: 'Home Alone', alts: ['home alone'], category: 'Movie', hint: 'Kevin forgot his family!' },
+      { emojis: '🦖 🏝️', answer: 'Jurassic Park', alts: ['jurassic','jurassic world'], category: 'Movie', hint: 'Dinosaurs come back to life' },
+      { emojis: '💔 🧠', answer: 'Heartbreak', alts: ['broken heart'], category: 'Song / Phrase', hint: 'When love hurts' },
+      { emojis: '🍳 ⏰ ☀️', answer: 'Breakfast', alts: ['break fast'], category: 'Daily Life', hint: 'First meal of the day' },
+      { emojis: '🐢 🏁 🐇', answer: 'Slow and Steady', alts: ['tortoise and hare','slow and steady wins the race'], category: 'Proverb', hint: 'Race fable lesson' },
+      { emojis: '💎 💍 👰', answer: 'Wedding', alts: ['marriage'], category: 'Event', hint: 'Big day with a ring' },
+      { emojis: '📖 🐛', answer: 'Bookworm', alts: ['book worm'], category: 'Phrase', hint: 'Loves reading!' },
+      { emojis: '☀️ 🌻', answer: 'Sunflower', alts: ['sun flower'], category: 'Nature', hint: 'Bright yellow flower' }
+    ];
+
+    // ==================== WEB AUDIO API SFX ====================
+    function ensureAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, type = 'sine', dur = 0.12, vol = 0.18) {
+      if (!soundEnabled) return;
+      try {
+        ensureAudio();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function sfxTick() { playTone(880, 'square', 0.04, 0.08); }
+    function sfxClick() { playTone(520, 'triangle', 0.06, 0.12); }
+    function sfxWin() {
+      playTone(523.25, 'sine', 0.15, 0.2);
+      setTimeout(() => playTone(659.25, 'sine', 0.15, 0.2), 120);
+      setTimeout(() => playTone(783.99, 'sine', 0.25, 0.22), 240);
+      setTimeout(() => playTone(1046.5, 'triangle', 0.35, 0.22), 380);
+    }
+    function sfxBuzz() { playTone(160, 'sawtooth', 0.28, 0.18); }
+    function sfxBoom() {
+      if (!soundEnabled) return;
+      try {
+        ensureAudio();
+        const bufferSize = audioCtx.sampleRate * 0.6;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+        noise.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start();
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-toggle-btn').textContent = soundEnabled ? '🔊 Sound' : '🔇 Muted';
+      if (soundEnabled) sfxClick();
+    }
+
+    // ==================== CONFETTI ====================
+    function fireConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#f43f5e','#facc15','#4ade80','#38bdf8','#c084fc','#fb923c'];
+      const pieces = Array.from({ length: 80 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 100,
+        r: 5 + Math.random() * 6,
+        c: colors[Math.floor(Math.random() * colors.length)],
+        vy: 3 + Math.random() * 5,
+        vx: -2 + Math.random() * 4,
+        rot: Math.random() * 360
+      }));
+      let frame = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.y += p.vy; p.x += p.vx; p.rot += 6;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot * Math.PI / 180);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.r, -p.r/2, p.r*2, p.r);
+          ctx.restore();
+        });
+        frame++;
+        if (frame < 120) requestAnimationFrame(draw);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      draw();
+    }
+
+    // ==================== UI HELPERS ====================
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function showScreen(id) {
+      ['landing','lobby','bomb','clock','npat','emoji','results'].forEach(s => {
+        document.getElementById('screen-' + s).classList.add('hidden');
+      });
+      document.getElementById('screen-' + id).classList.remove('hidden');
+      document.getElementById('home-btn').classList.toggle('hidden', id === 'landing');
+      document.getElementById('header-room-badge').classList.toggle('hidden', id === 'landing' || !state.roomCode);
+      if (state.roomCode) document.getElementById('header-room-code').textContent = state.roomCode;
+    }
+
+    function clearTimers() {
+      clearInterval(window._bombTickTimer);
+      clearTimeout(window._bombBotTimer);
+      clearTimeout(window._bombExplodeTimer);
+      clearInterval(window._clockTimer);
+      clearInterval(window._npatTimer);
+      clearInterval(window._emojiRaceTimer);
+    }
+
+    function goHome() {
+      clearTimers();
+      sfxClick();
+      showScreen('landing');
+    }
+
+    function backToLobby() {
+      clearTimers();
+      sfxClick();
+      renderLobby();
+      showScreen('lobby');
+    }
+
+    // ==================== LANDING & ROOM SYNC ====================
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+      let code = '';
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function setMode(mode) {
+      sfxClick();
+      state.mode = mode;
+      const multiBtn = document.getElementById('mode-multi-btn');
+      const singleBtn = document.getElementById('mode-single-btn');
+      if (mode === 'multi') {
+        multiBtn.className = 'font-cartoon py-2.5 rounded-xl text-sm bg-yellow-300 text-slate-900 border-2 border-slate-900 shadow transition';
+        singleBtn.className = 'font-cartoon py-2.5 rounded-xl text-sm text-slate-600 transition';
+        document.getElementById('multi-actions').classList.remove('hidden');
+        document.getElementById('single-actions').classList.add('hidden');
+      } else {
+        singleBtn.className = 'font-cartoon py-2.5 rounded-xl text-sm bg-yellow-300 text-slate-900 border-2 border-slate-900 shadow transition';
+        multiBtn.className = 'font-cartoon py-2.5 rounded-xl text-sm text-slate-600 transition';
+        document.getElementById('single-actions').classList.remove('hidden');
+        document.getElementById('multi-actions').classList.add('hidden');
+      }
+    }
+
+    function initRoomChannel(code) {
+      if (bc) bc.close();
+      try {
+        bc = new BroadcastChannel('cocomelon_room_' + code);
+        bc.onmessage = (e) => {
+          if (e.data && e.data.type === 'SYNC_PLAYERS') {
+            state.players = e.data.players;
+            renderLobby();
+          }
+        };
+      } catch (e) {}
+    }
+
+    function broadcastPlayers() {
+      if (state.roomCode) {
+        localStorage.setItem('coco_room_' + state.roomCode, JSON.stringify(state.players));
+        if (bc) bc.postMessage({ type: 'SYNC_PLAYERS', players: state.players });
+      }
+    }
+
+    function getNicknameOrDefault() {
+      const val = document.getElementById('input-nickname').value.trim();
+      return val || 'Player 1';
+    }
+
+    function createRoom() {
+      sfxClick();
+      state.myName = getNicknameOrDefault();
+      state.roomCode = generateRoomCode();
+      state.players = [{
+        id: 'p_' + Date.now(),
+        name: state.myName,
+        avatar: AVATARS[0],
+        isBot: false,
+        score: 0
+      }];
+      initRoomChannel(state.roomCode);
+      broadcastPlayers();
+      renderLobby();
+      showScreen('lobby');
+      showToast('Room ' + state.roomCode + ' created!');
+    }
+
+    function joinRoom() {
+      sfxClick();
+      const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+      if (code.length !== 4) {
+        sfxBuzz();
+        return showToast('Enter a valid 4-letter room code!');
+      }
+      state.myName = getNicknameOrDefault();
+      state.roomCode = code;
+      initRoomChannel(code);
+      const saved = localStorage.getItem('coco_room_' + code);
+      state.players = saved ? JSON.parse(saved) : [];
+      if (!state.players.some(p => p.name.toLowerCase() === state.myName.toLowerCase())) {
+        state.players.push({
+          id: 'p_' + Date.now(),
+          name: state.myName,
+          avatar: AVATARS[state.players.length % AVATARS.length],
+          isBot: false,
+          score: 0
+        });
+      }
+      broadcastPlayers();
+      renderLobby();
+      showScreen('lobby');
+      showToast('Joined room ' + code + '!');
+    }
+
+    function startSinglePlayer() {
+      sfxClick();
+      state.myName = getNicknameOrDefault();
+      state.roomCode = 'SOLO';
+      state.players = [
+        { id: 'me', name: state.myName, avatar: '🍉', isBot: false, score: 0 },
+        { id: 'b1', name: 'ZaraBot', avatar: '🦊', isBot: true, score: 0 },
+        { id: 'b2', name: 'ChidiAI', avatar: '🐼', isBot: true, score: 0 }
+      ];
+      renderLobby();
+      showScreen('lobby');
+    }
+
+    // ==================== LOBBY & QR CODE ====================
+    function renderLobby() {
+      document.getElementById('lobby-room-code').textContent = state.roomCode;
+      document.getElementById('lobby-player-count').textContent = state.players.length;
+      const ul = document.getElementById('lobby-player-list');
+      ul.innerHTML = state.players.map((p, i) => `
+        <li class="flex items-center justify-between bg-slate-50 border-2 border-slate-900 rounded-2xl px-3 py-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xl">${p.avatar}</span>
+            <span class="font-extrabold text-sm text-slate-800">${p.name}</span>
+            ${p.isBot ? '<span class="text-[10px] bg-purple-200 border border-slate-900 px-1.5 rounded-full font-bold">BOT</span>' : ''}
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-cartoon text-sm text-blue-600">${p.score} pts</span>
+            ${i > 0 ? `<button onclick="removePlayer('${p.id}')" class="text-rose-500 font-bold text-xs px-1">✕</button>` : ''}
+          </div>
+        </li>
+      `).join('');
+
+      // Generate real scannable QR Code
+      const qrDiv = document.getElementById('qrcode');
+      qrDiv.innerHTML = '';
+      const joinUrl = `${window.location.origin}${window.location.pathname}?room=${state.roomCode}`;
+      try {
+        new QRCode(qrDiv, {
+          text: joinUrl,
+          width: 84,
+          height: 84,
+          colorDark: '#1e293b',
+          colorLight: '#ffffff'
+        });
+      } catch (e) {
+        qrDiv.innerHTML = `<div class="text-[10px] font-bold p-2 bg-white border-2 border-slate-900 rounded-xl">${state.roomCode}</div>`;
+      }
+    }
+
+    function copyRoomLink() {
+      const joinUrl = `${window.location.origin}${window.location.pathname}?room=${state.roomCode}`;
+      const temp = document.createElement('input');
+      temp.value = joinUrl;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      sfxClick();
+      showToast('Join link copied! Send it to friends.');
+    }
+
+    function addAIBot() {
+      if (state.players.length >= 6) return showToast('Max 6 players in a room!');
+      const name = BOT_NAMES[state.players.length % BOT_NAMES.length];
+      state.players.push({
+        id: 'bot_' + Date.now(),
+        name,
+        avatar: AVATARS[state.players.length % AVATARS.length],
+        isBot: true,
+        score: 0
+      });
+      sfxClick();
+      broadcastPlayers();
+      renderLobby();
+    }
+
+    function promptAddPassPlayer() {
+      const box = document.getElementById('add-player-inline');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) document.getElementById('input-pass-player').focus();
+    }
+
+    function confirmAddPassPlayer() {
+      const inp = document.getElementById('input-pass-player');
+      const name = inp.value.trim();
+      if (!name) return;
+      if (state.players.length >= 6) return showToast('Max 6 players!');
+      state.players.push({
+        id: 'pp_' + Date.now(),
+        name,
+        avatar: AVATARS[state.players.length % AVATARS.length],
+        isBot: false,
+        score: 0
+      });
+      inp.value = '';
+      document.getElementById('add-player-inline').classList.add('hidden');
+      sfxClick();
+      broadcastPlayers();
+      renderLobby();
+    }
+
+    function removePlayer(id) {
+      state.players = state.players.filter(p => p.id !== id);
+      broadcastPlayers();
+      renderLobby();
+    }
+
+    function startGame(game) {
+      clearTimers();
+      sfxClick();
+      state.currentGame = game;
+      if (state.players.length < 2) {
+        addAIBot();
+        showToast('Added a smart AI Bot to play with!');
+      }
+      if (game === 'bomb') initBombGame();
+      if (game === 'clock') initClockGame();
+      if (game === 'npat') initNPATGame();
+      if (game === 'emoji') initEmojiGame();
+    }
+
+    function showResults(title, subtitle, rows, replayFn) {
+      clearTimers();
+      document.getElementById('results-title').textContent = title;
+      document.getElementById('results-subtitle').textContent = subtitle;
+      document.getElementById('results-list').innerHTML = rows.map((r, i) => `
+        <li class="flex items-center justify-between bg-slate-50 border-2 border-slate-900 rounded-2xl px-3.5 py-2.5">
+          <div class="flex items-center gap-2">
+            <span class="font-cartoon text-base ${i === 0 ? 'text-amber-500' : 'text-slate-400'}">#${i+1}</span>
+            <span class="text-xl">${r.avatar}</span>
+            <div>
+              <div class="font-extrabold text-sm leading-tight">${r.name}</div>
+              ${r.detail ? `<div class="text-[11px] font-bold text-slate-500">${r.detail}</div>` : ''}
+            </div>
+          </div>
+          <span class="font-cartoon text-sm text-blue-600">${r.badge}</span>
+        </li>
+      `).join('');
+      document.getElementById('results-replay-btn').onclick = replayFn;
+      broadcastPlayers();
+      showScreen('results');
+      fireConfetti();
+      sfxWin();
+    }
+
+    // ==================== GAME A: HOLD THE BOMB ====================
+    let bombIdx = 0;
+    let bombFuseEnd = 0;
+
+    function initBombGame() {
+      showScreen('bomb');
+      document.getElementById('bomb-boom-overlay').classList.add('hidden');
+      document.getElementById('bomb-controls').classList.remove('hidden');
+      bombIdx = Math.floor(Math.random() * state.players.length);
+      const fuseSec = 12 + Math.random() * 16; // 12–28s randomized hidden fuse
+      bombFuseEnd = Date.now() + fuseSec * 1000;
+      nextBombPrompt();
+      runBombTicker();
+    }
+
+    function runBombTicker() {
+      clearInterval(window._bombTickTimer);
+      window._bombTickTimer = setInterval(() => {
+        const rem = (bombFuseEnd - Date.now()) / 1000;
+        if (rem <= 0) {
+          explodeBomb();
+          return;
+        }
+        const speed = rem < 4 ? 0.25 : rem < 8 ? 0.45 : 0.8;
+        document.getElementById('bomb-svg').style.setProperty('--pulse-speed', speed + 's');
+        sfxTick();
+      }, 650);
+    }
+
+    function nextBombPrompt() {
+      const p = state.players[bombIdx];
+      document.getElementById('bomb-holder-badge').textContent = `${p.avatar} ${p.name}'s Turn!`;
+      const q = BOMB_QUESTIONS[Math.floor(Math.random() * BOMB_QUESTIONS.length)];
+      document.getElementById('bomb-question').textContent = q;
+      const inp = document.getElementById('bomb-answer-input');
+      inp.value = '';
+      if (p.isBot) {
+        inp.disabled = true;
+        inp.placeholder = `${p.name} is thinking...`;
+        document.getElementById('bomb-pass-btn').disabled = true;
+        window._bombBotTimer = setTimeout(() => {
+          inp.disabled = false;
+          document.getElementById('bomb-pass-btn').disabled = false;
+          bombIdx = (bombIdx + 1) % state.players.length;
+          sfxClick();
+          nextBombPrompt();
+        }, 1600 + Math.random() * 1800);
+      } else {
+        inp.disabled = false;
+        inp.placeholder = 'Type a quick answer & pass!';
+        document.getElementById('bomb-pass-btn').disabled = false;
+        inp.focus();
+      }
+    }
+
+    function passBomb() {
+      const inp = document.getElementById('bomb-answer-input');
+      if (!inp.value.trim()) {
+        sfxBuzz();
+        return showToast('Type an answer first!');
+      }
+      sfxClick();
+      bombIdx = (bombIdx + 1) % state.players.length;
+      nextBombPrompt();
+    }
+
+    function explodeBomb() {
+      clearTimers();
+      sfxBoom();
+      const loser = state.players[bombIdx];
+      document.getElementById('screen-bomb').classList.add('shake');
+      setTimeout(() => document.getElementById('screen-bomb').classList.remove('shake'), 500);
+      document.getElementById('bomb-loser-text').textContent = `${loser.avatar} ${loser.name} got blown up!`;
+      document.getElementById('bomb-boom-overlay').classList.remove('hidden');
+      // Everyone else earns +10 pts
+      state.players.forEach((p, i) => { if (i !== bombIdx) p.score += 10; });
+      broadcastPlayers();
+    }
+
+    // ==================== GAME B: STOP THE CLOCK ====================
+    let clockTurn = 0;
+    let clockRunning = false;
+    let clockStart = 0;
+    let clockResults = [];
+
+    function initClockGame() {
+      showScreen('clock');
+      clockTurn = 0;
+      clockResults = [];
+      setupClockTurn();
+    }
+
+    function setupClockTurn() {
+      const p = state.players[clockTurn];
+      clockRunning = false;
+      const card = document.getElementById('clock-card');
+      card.style.background = 'rgba(255,255,255,0.94)';
+      card.style.color = '#1e293b';
+      document.getElementById('clock-turn-text').textContent = `${p.avatar} ${p.name}'s Turn`;
+      document.getElementById('clock-time').textContent = '0.00s';
+      document.getElementById('clock-time').classList.remove('hidden');
+      document.getElementById('clock-hint').classList.remove('hidden');
+      document.getElementById('clock-heartbeat').classList.add('hidden');
+      document.getElementById('clock-display-wrap').className = 'relative my-4 py-8 rounded-3xl border-2 border-slate-900 bg-slate-100 flex flex-col items-center justify-center min-h-[150px]';
+      document.getElementById('clock-action-btn').textContent = 'START!';
+      document.getElementById('clock-action-btn').className = 'coco-btn w-full bg-emerald-400 hover:bg-emerald-300 text-slate-900 py-5 rounded-2xl text-2xl';
+      document.getElementById('clock-turn-result').classList.add('hidden');
+
+      if (p.isBot) {
+        document.getElementById('clock-action-btn').disabled = true;
+        document.getElementById('clock-turn-result').classList.remove('hidden');
+        document.getElementById('clock-turn-result').textContent = `${p.name} is counting in their head...`;
+        setTimeout(() => {
+          const botTime = 10 + (Math.random() * 1.6 - 0.8);
+          recordClockResult(p, botTime);
+        }, 1600);
+      } else {
+        document.getElementById('clock-action-btn').disabled = false;
+      }
+    }
+
+    function handleClockAction() {
+      if (!clockRunning) {
+        // Start timer
+        sfxClick();
+        clockRunning = true;
+        clockStart = performance.now();
+        const btn = document.getElementById('clock-action-btn');
+        btn.textContent = 'STOP!';
+        btn.className = 'coco-btn w-full bg-rose-500 text-white py-5 rounded-2xl text-2xl';
+
+        window._clockTimer = setInterval(() => {
+          const elapsed = (performance.now() - clockStart) / 1000;
+          if (elapsed < 3.0) {
+            document.getElementById('clock-time').textContent = elapsed.toFixed(2) + 's';
+          } else {
+            // Blackout screen!
+            document.getElementById('clock-card').style.background = '#0f172a';
+            document.getElementById('clock-card').style.color = '#f8fafc';
+            document.getElementById('clock-display-wrap').className = 'relative my-4 py-8 rounded-3xl border-2 border-slate-700 bg-black flex flex-col items-center justify-center min-h-[150px]';
+            document.getElementById('clock-time').classList.add('hidden');
+            document.getElementById('clock-hint').classList.add('hidden');
+            document.getElementById('clock-heartbeat').classList.remove('hidden');
+          }
+        }, 30);
+      } else {
+        // Stop timer
+        clearInterval(window._clockTimer);
+        clockRunning = false;
+        const elapsed = (performance.now() - clockStart) / 1000;
+        sfxWin();
+        recordClockResult(state.players[clockTurn], elapsed);
+      }
+    }
+
+    function recordClockResult(player, time) {
+      const diff = Math.abs(time - 10.0);
+      clockResults.push({ ...player, time, diff });
+      document.getElementById('clock-card').style.background = 'rgba(255,255,255,0.94)';
+      document.getElementById('clock-card').style.color = '#1e293b';
+      document.getElementById('clock-time').classList.remove('hidden');
+      document.getElementById('clock-time').textContent = time.toFixed(2) + 's';
+      document.getElementById('clock-heartbeat').classList.add('hidden');
+      document.getElementById('clock-turn-result').classList.remove('hidden');
+      document.getElementById('clock-turn-result').textContent = `${player.name}: ${time.toFixed(2)}s (off by ${diff.toFixed(2)}s)`;
+
+      setTimeout(() => {
+        clockTurn++;
+        if (clockTurn < state.players.length) setupClockTurn();
+        else finishClockGame();
+      }, 1300);
+    }
+
+    function finishClockGame() {
+      clockResults.sort((a, b) => a.diff - b.diff);
+      const winner = clockResults[0];
+      const orig = state.players.find(p => p.id === winner.id);
+      if (orig) orig.score += 15;
+      showResults(
+        `${winner.avatar} ${winner.name} Wins!`,
+        `Closest to 10.00s (${winner.time.toFixed(2)}s)`,
+        clockResults.map(r => ({
+          avatar: r.avatar,
+          name: r.name,
+          detail: `Off by ${r.diff.toFixed(2)}s`,
+          badge: r.time.toFixed(2) + 's'
+        })),
+        () => startGame('clock')
+      );
+    }
+
+    // ==================== GAME C: NAMES, PLACES, ANIMALS, THINGS ====================
+    let npatLetter = 'A';
+    let npatSubmissions = [];
+
+    function initNPATGame() {
+      showScreen('npat');
+      document.getElementById('npat-write-phase').classList.remove('hidden');
+      document.getElementById('npat-vote-phase').classList.add('hidden');
+      const letters = Object.keys(NPAT_AI_BANK);
+      npatLetter = letters[Math.floor(Math.random() * letters.length)];
+      document.getElementById('npat-letter').textContent = npatLetter;
+      ['name','place','animal','thing'].forEach(k => document.getElementById('npat-' + k).value = '');
+
+      let sec = 45;
+      document.getElementById('npat-timer').textContent = sec + 's';
+      clearInterval(window._npatTimer);
+      window._npatTimer = setInterval(() => {
+        sec--;
+        document.getElementById('npat-timer').textContent = sec + 's';
+        if (sec <= 0) submitNPAT();
+      }, 1000);
+    }
+
+    function submitNPAT() {
+      clearInterval(window._npatTimer);
+      sfxClick();
+      const myEntry = {
+        player: state.players[0],
+        words: {
+          name: document.getElementById('npat-name').value.trim(),
+          place: document.getElementById('npat-place').value.trim(),
+          animal: document.getElementById('npat-animal').value.trim(),
+          thing: document.getElementById('npat-thing').value.trim()
+        }
+      };
+      npatSubmissions = [myEntry];
+      // Generate AI/other player entries
+      const bank = NPAT_AI_BANK[npatLetter];
+      state.players.slice(1).forEach(p => {
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        npatSubmissions.push({
+          player: p,
+          words: { name: pick(bank.name), place: pick(bank.place), animal: pick(bank.animal), thing: pick(bank.thing) }
+        });
+      });
+
+      renderNPATVoting();
+      document.getElementById('npat-write-phase').classList.add('hidden');
+      document.getElementById('npat-vote-phase').classList.remove('hidden');
+    }
+
+    function renderNPATVoting() {
+      const cats = ['name','place','animal','thing'];
+      const list = document.getElementById('npat-vote-list');
+      list.innerHTML = cats.map(cat => `
+        <div class="bg-slate-50 border-2 border-slate-900 rounded-2xl p-2.5">
+          <div class="font-cartoon text-xs uppercase text-amber-700 mb-1.5">${cat}</div>
+          <div class="flex flex-col gap-1.5">
+            ${npatSubmissions.map((s, idx) => {
+              const w = s.words[cat] || '(blank)';
+              const valid = !!s.words[cat];
+              return `
+                <div class="flex items-center justify-between text-sm bg-white px-2.5 py-1.5 rounded-xl border border-slate-300">
+                  <span><b>${s.player.avatar} ${s.player.name}:</b> ${w}</span>
+                  ${valid ? `
+                    <button id="vote-${cat}-${idx}" data-approved="1" onclick="toggleNPATVote('${cat}', ${idx})" class="text-lg px-2 rounded-lg bg-green-100 border border-green-400">
+                      👍
+                    </button>
+                  ` : '<span class="text-xs text-slate-400">0 pts</span>'}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleNPATVote(cat, idx) {
+      sfxClick();
+      const btn = document.getElementById(`vote-${cat}-${idx}`);
+      const approved = btn.dataset.approved === '1';
+      btn.dataset.approved = approved ? '0' : '1';
+      btn.textContent = approved ? '👎' : '👍';
+      btn.className = approved ? 'text-lg px-2 rounded-lg bg-rose-100 border border-rose-400' : 'text-lg px-2 rounded-lg bg-green-100 border border-green-400';
+    }
+
+    function tallyNPAT() {
+      const cats = ['name','place','animal','thing'];
+      const roundScores = npatSubmissions.map(s => ({ player: s.player, pts: 0 }));
+
+      cats.forEach(cat => {
+        const freq = {};
+        npatSubmissions.forEach((s, idx) => {
+          const btn = document.getElementById(`vote-${cat}-${idx}`);
+          const w = (s.words[cat] || '').toLowerCase();
+          if (w && btn && btn.dataset.approved === '1') freq[w] = (freq[w] || 0) + 1;
+        });
+        npatSubmissions.forEach((s, idx) => {
+          const btn = document.getElementById(`vote-${cat}-${idx}`);
+          const w = (s.words[cat] || '').toLowerCase();
+          if (w && btn && btn.dataset.approved === '1') {
+            roundScores[idx].pts += freq[w] === 1 ? 10 : 5;
+          }
+        });
+      });
+
+      roundScores.forEach(r => {
+        const p = state.players.find(pl => pl.id === r.player.id);
+        if (p) p.score += r.pts;
+      });
+      roundScores.sort((a, b) => b.pts - a.pts);
+
+      showResults(
+        `${roundScores[0].player.avatar} ${roundScores[0].player.name} Wins!`,
+        `Letter "${npatLetter}" Round Complete`,
+        roundScores.map(r => ({
+          avatar: r.player.avatar,
+          name: r.player.name,
+          badge: `+${r.pts} pts`
+        })),
+        () => startGame('npat')
+      );
+    }
+
+    // ==================== GAME D: SPEED EMOJI GUESS ====================
+    let emojiRound = 0;
+    let emojiCurrent = null;
+    let emojiRoundWins = {};
+    let emojiProgress = [];
+
+    function initEmojiGame() {
+      showScreen('emoji');
+      emojiRound = 0;
+      emojiRoundWins = {};
+      state.players.forEach(p => emojiRoundWins[p.id] = 0);
+      loadEmojiRound();
+    }
+
+    function loadEmojiRound() {
+      emojiRound++;
+      if (emojiRound > 5) {
+        const sorted = state.players.map(p => ({ ...p, wins: emojiRoundWins[p.id] || 0 })).sort((a, b) => b.wins - a.wins);
+        return showResults(
+          `${sorted[0].avatar} ${sorted[0].name} Wins!`,
+          'Speed Emoji Champion!',
+          sorted.map(p => ({ avatar: p.avatar, name: p.name, badge: `${p.wins} won` })),
+          () => startGame('emoji')
+        );
+      }
+      emojiCurrent = EMOJI_PUZZLES[Math.floor(Math.random() * EMOJI_PUZZLES.length)];
+      document.getElementById('emoji-round-badge').textContent = `Round ${emojiRound}/5`;
+      document.getElementById('emoji-category').textContent = emojiCurrent.category;
+      document.getElementById('emoji-display').textContent = emojiCurrent.emojis;
+      document.getElementById('emoji-hint-box').classList.add('hidden');
+      const inp = document.getElementById('emoji-guess-input');
+      inp.value = '';
+      inp.focus();
+
+      // Live typing race bars for bots
+      const bots = state.players.slice(1);
+      emojiProgress = bots.map(() => 0);
+      clearInterval(window._emojiRaceTimer);
+      renderRaceBars(bots);
+      window._emojiRaceTimer = setInterval(() => {
+        for (let i = 0; i < bots.length; i++) {
+          emojiProgress[i] = Math.min(100, emojiProgress[i] + 3 + Math.random() * 6);
+          if (emojiProgress[i] >= 100) {
+            clearInterval(window._emojiRaceTimer);
+            sfxBuzz();
+            showToast(`${bots[i].name} got it first! (${emojiCurrent.answer})`);
+            emojiRoundWins[bots[i].id]++;
+            bots[i].score += 10;
+            setTimeout(loadEmojiRound, 1500);
+            break;
+          }
+        }
+        renderRaceBars(bots);
+      }, 600);
+    }
+
+    function renderRaceBars(bots) {
+      document.getElementById('emoji-race-bars').innerHTML = bots.map((b, i) => `
+        <div class="flex items-center gap-2 text-xs font-bold">
+          <span class="w-16 truncate">${b.avatar} ${b.name}</span>
+          <div class="flex-1 h-2.5 bg-slate-200 rounded-full border border-slate-900 overflow-hidden">
+            <div class="h-full bg-indigo-400 transition-all duration-300" style="width:${emojiProgress[i]}%"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function showEmojiHint() {
+      const box = document.getElementById('emoji-hint-box');
+      box.textContent = '💡 Hint: ' + emojiCurrent.hint;
+      box.classList.remove('hidden');
+      sfxClick();
+    }
+
+    function submitEmojiGuess() {
+      const guess = document.getElementById('emoji-guess-input').value.trim().toLowerCase();
+      if (!guess) return;
+      const ans = emojiCurrent.answer.toLowerCase();
+      const matched = guess === ans || ans.includes(guess) && guess.length >= 4 || emojiCurrent.alts.some(a => guess.includes(a));
+      if (matched) {
+        clearInterval(window._emojiRaceTimer);
+        sfxWin();
+        const me = state.players[0];
+        emojiRoundWins[me.id]++;
+        me.score += 10;
+        showToast(`🎉 Correct! It's "${emojiCurrent.answer}"!`);
+        setTimeout(loadEmojiRound, 1300);
+      } else {
+        sfxBuzz();
+        showToast('Not quite! Try again!');
+      }
+    }
+
+    // ==================== AUTO-FILL ROOM FROM QR URL ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const room = params.get('room');
+      if (room && room.length === 4) {
+        document.getElementById('input-room-code').value = room.toUpperCase();
+        showToast('Room ' + room.toUpperCase() + ' loaded! Enter your nickname and tap Join.');
+      }
+    });
+  </script>
+</body>
+</html>
